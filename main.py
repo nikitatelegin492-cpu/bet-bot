@@ -4,7 +4,7 @@ from discord.ext import commands
 import json
 import os
 
-TOKEN = os.getenv("DISCORD_TOKEN")
+TOKEN = os.getenv("MTU3NjIzNTg4NTgyNDA1NzQxNA.GcG7Ao.hBcx8RfUFzXSFbl5YN3nzu0dzYbv68Lbi1O9sU")
 BALANCES_FILE = "balances.json"
 
 intents = discord.Intents.default()
