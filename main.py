@@ -10,13 +10,12 @@ BALANCES_FILE = "balances.json"
 intents = discord.Intents.default()
 bot = commands.Bot(command_prefix="!", intents=intents)
 
-
+# Загружаем балансы
 def load_balances():
     if os.path.exists(BALANCES_FILE):
         with open(BALANCES_FILE, "r") as file:
             return json.load(file)
     return {}
-
 
 balances = load_balances()
 
@@ -26,49 +25,78 @@ def save_balances():
         json.dump(balances, file, indent=4)
 
 
-class BitcoinButton(discord.ui.View):
+def get_balance(user_id):
+    return balances.get(str(user_id), 0) / 10000
+
+
+# Кнопка фарма
+class BitcoinPanel(discord.ui.View):
     def __init__(self):
         super().__init__(timeout=None)
 
     @discord.ui.button(
-        label="+0.0001 Bitcoin",
-        style=discord.ButtonStyle.primary,
-        custom_id="bitcoin_add"
+        label="+0.0001 BTC",
+        emoji="₿",
+        style=discord.ButtonStyle.success,
+        custom_id="bitcoin_farm"
     )
-    async def add_bitcoin(
+    async def farm(
         self,
         interaction: discord.Interaction,
         button: discord.ui.Button
     ):
         user_id = str(interaction.user.id)
 
+        # 1 единица = 0.0001 BTC
         balances[user_id] = balances.get(user_id, 0) + 1
         save_balances()
 
-        btc_balance = balances[user_id] / 10000
+        balance = get_balance(interaction.user.id)
 
         await interaction.response.send_message(
-            f"Ваш баланс: **{btc_balance:.4f} BTC**",
+            f"⛏️ Ты получил **0.0001 BTC**!\n\n"
+            f"💰 Твой баланс: **{balance:.4f} BTC**",
             ephemeral=True
         )
 
 
-@bot.event
-async def on_ready():
-    bot.add_view(BitcoinButton())
-    print(f"Бот запущен: {bot.user}")
+# Запуск и регистрация команд
+class BitcoinBot(commands.Bot):
+    async def setup_hook(self):
+        self.add_view(BitcoinPanel())
+        await self.tree.sync()
 
 
-@bot.command()
-async def bitcoin(ctx):
-    await ctx.send(
-        "Нажми кнопку, чтобы получить Bitcoin!",
-        view=BitcoinButton()
+bot = BitcoinBot(command_prefix="!", intents=intents)
+
+
+# Команда создания панели
+@bot.tree.command(
+    name="panel",
+    description="Открыть панель Bitcoin-фармера"
+)
+async def panel(interaction: discord.Interaction):
+
+    embed = discord.Embed(
+        title="₿ Bitcoin Farmer",
+        description=(
+            "Добро пожаловать в Bitcoin Farmer!\n\n"
+            "⛏️ Нажимай на кнопку ниже, чтобы фармить Bitcoin.\n\n"
+            "💰 **Награда за нажатие:** 0.0001 BTC\n"
+            "👤 Баланс у каждого игрока свой!"
+        ),
+        color=discord.Color.gold()
+    )
+
+    embed.set_footer(text="Bitcoin Farmer • Игровая валюта")
+
+    await interaction.response.send_message(
+        embed=embed,
+        view=BitcoinPanel()
     )
 
 
 if TOKEN:
     bot.run(TOKEN)
 else:
-    print("Ошибка: DISCORD_TOKEN не найден!")
-
+    print("ОШИБКА: DISCORD_TOKEN не найден!")
